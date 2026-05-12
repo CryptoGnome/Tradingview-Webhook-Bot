@@ -125,6 +125,7 @@ _Now when your alerts fire off they should go strait to your server and get proc
 |type | Market or Limit		|
 |order_mode| Both(Stop Loss & Take Profit Orders Used), Profit ( Omly Take Profit Orders), Stop (Only Stop Loss orders)|
 |qty| amount of base currency to buy 		|
+|qty_percent| optional percentage of available quote balance to use instead of qty on Binance Futures |
 |price|  ticker in quote currency		|
 |close_position| True or False 		|
 |cancel_orders|True or False 		|

@@ -3,15 +3,17 @@ import time
 import ccxt
 import random
 import string
+from order_sizing import calculate_qty_from_percent
 
 with open('config.json') as config_file:
     config = json.load(config_file)
 
+EXCHANGE_CONFIG = config['EXCHANGES']['BINANCE-FUTURES']
 
-if config['EXCHANGES']['binance-futures']['TESTNET']:
+if EXCHANGE_CONFIG['TESTNET']:
     exchange = ccxt.binance({
-        'apiKey': config['EXCHANGES']['binance-futures']['API_KEY'],
-        'secret': config['EXCHANGES']['binance-futures']['API_SECRET'],
+        'apiKey': EXCHANGE_CONFIG['API_KEY'],
+        'secret': EXCHANGE_CONFIG['API_SECRET'],
         'options': {
             'defaultType': 'future',
         },
@@ -24,8 +26,8 @@ if config['EXCHANGES']['binance-futures']['TESTNET']:
     exchange.set_sandbox_mode(True)
 else:
     exchange = ccxt.binance({
-        'apiKey': config['EXCHANGES']['binance-futures']['API_KEY'],
-        'secret': config['EXCHANGES']['binance-futures']['API_SECRET'],
+        'apiKey': EXCHANGE_CONFIG['API_KEY'],
+        'secret': EXCHANGE_CONFIG['API_SECRET'],
         'options': {
             'defaultType': 'future',
         },
@@ -35,6 +37,15 @@ else:
                 'private': 'https://fapi.binance.com/fapi/v1',
             }, }
     })
+
+def get_order_reference_price(data, current_price):
+    if data['type'] != 'Limit':
+        price = float(current_price)
+    else:
+        price = float(data.get('price', 0))
+    if price <= 0:
+        raise ValueError('Limit orders require a price greater than 0')
+    return price
 
 class Bot:
 
@@ -50,6 +61,13 @@ class Bot:
         baseId = 'x-40PTWbMI'
         self.clientId = baseId + str(res)
         return
+
+    def get_order_quantity(self, data, reference_price):
+        if 'qty_percent' not in data:
+            return float(data['qty'])
+        balance = exchange.fetch_balance()
+        qty = calculate_qty_from_percent(balance, data['symbol'], reference_price, data['qty_percent'])
+        return float(exchange.amount_to_precision(data['symbol'], qty))
 
     def close_position(self, symbol):
         position = exchange.fetch_positions(symbol)[0]['info']['positionAmt']
@@ -149,11 +167,14 @@ class Bot:
                     price = data['price']
                 else:
                     price = 0
+                if data['order_mode'] in ('Both', 'Profit', 'Stop'):
+                    current_price = float(exchange.fetch_ticker(data['symbol'])['last'])
+                    reference_price = get_order_reference_price(data, current_price)
+                    qty = self.get_order_quantity(data, reference_price)
 
                 if data['order_mode'] == 'Both':
                     take_profit_percent = float(data['take_profit_percent']) / 100
                     stop_loss_percent = float(data['stop_loss_percent']) / 100
-                    current_price = exchange.fetch_ticker(data['symbol'])['last']
                     if data['side'] == 'Buy':
                         take_profit_price = round(float(current_price) + (float(current_price) * take_profit_percent),
                                                   2)
@@ -172,10 +193,10 @@ class Bot:
                         'reduceOnly': False
                     }
                     if data['type'] == 'Limit':
-                        exchange.create_order(data['symbol'], data['type'], data['side'], float(data['qty']),
-                                              price=float(price), params=params)
+                        exchange.create_order(data['symbol'], data['type'], data['side'], qty,
+                                              price=reference_price, params=params)
                     else:
-                        exchange.create_order(data['symbol'], data['type'], data['side'], float(data['qty']),
+                        exchange.create_order(data['symbol'], data['type'], data['side'], qty,
                                               params=params)
 
                     self.set_risk(data['symbol'], data, stop_loss_price, take_profit_price)
@@ -183,7 +204,6 @@ class Bot:
 
                 elif data['order_mode'] == 'Profit':
                     take_profit_percent = float(data['take_profit_percent']) / 100
-                    current_price = exchange.fetch_ticker(data['symbol'])['last']
 
                     if data['side'] == 'Buy':
                         take_profit_price = round(float(current_price) + (float(current_price) * take_profit_percent),
@@ -201,10 +221,10 @@ class Bot:
                     }
 
                     if data['type'] == 'Limit':
-                        exchange.create_order(data['symbol'], data['type'], data['side'], float(data['qty']),
-                                              price=float(price), params=params)
+                        exchange.create_order(data['symbol'], data['type'], data['side'], qty,
+                                              price=reference_price, params=params)
                     else:
-                        exchange.create_order(data['symbol'], data['type'], data['side'], float(data['qty']),
+                        exchange.create_order(data['symbol'], data['type'], data['side'], qty,
                                               params=params)
 
                     self.set_risk(data['symbol'], data, 0, take_profit_price)
@@ -212,7 +232,6 @@ class Bot:
 
                 elif data['order_mode'] == 'Stop':
                     stop_loss_percent = float(data['stop_loss_percent']) / 100
-                    current_price = exchange.fetch_ticker(data['symbol'])['last']
 
                     if data['side'] == 'Buy':
                         stop_loss_price = round(float(current_price) - (float(current_price) * stop_loss_percent), 2)
@@ -228,10 +247,10 @@ class Bot:
                     }
 
                     if data['type'] == 'Limit':
-                        exchange.create_order(data['symbol'], data['type'], data['side'], float(data['qty']),
-                                              price=float(price), params=params)
+                        exchange.create_order(data['symbol'], data['type'], data['side'], qty,
+                                              price=reference_price, params=params)
                     else:
-                        exchange.create_order(data['symbol'], data['type'], data['side'], float(data['qty']),
+                        exchange.create_order(data['symbol'], data['type'], data['side'], qty,
                                               params=params)
 
                     self.set_risk(data['symbol'], data, stop_loss_price, 0)
