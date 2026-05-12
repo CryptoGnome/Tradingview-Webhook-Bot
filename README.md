@@ -10,6 +10,7 @@ https://discord.gg/Qb9unmxD6D
 #### Current Exchanges 
 - [Bybit](https://partner.bybit.com/b/webhookbot)
 - [Binance Futures](https://www.binance.com/en/register?ref=LMFD8MJ5)
+- [Binance Spot](https://www.binance.com/en/register?ref=LMFD8MJ5)
 - More will be done on request or can be added by submitting a pull request.
 
 <br>
@@ -125,6 +126,7 @@ _Now when your alerts fire off they should go strait to your server and get proc
 |type | Market or Limit		|
 |order_mode| Both(Stop Loss & Take Profit Orders Used), Profit ( Omly Take Profit Orders), Stop (Only Stop Loss orders)|
 |qty| amount of base currency to buy 		|
+|amount_percent| optional alternative to `qty`; percent of available portfolio balance to use. For spot buys and futures orders this uses quote balance, for spot sells this uses base balance. |
 |price|  ticker in quote currency		|
 |close_position| True or False 		|
 |cancel_orders|True or False 		|
@@ -138,3 +140,4 @@ _Now when your alerts fire off they should go strait to your server and get proc
 |BYBIT INVERSE| BTCUSD|
 |BYBIT PERP | BTCUSDT|
 |Binance Futures | BTC/USDT|
+|Binance Spot | BTC/USDT|
