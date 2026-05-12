@@ -1,9 +1,7 @@
 import json
-from flask import Flask, render_template, request, jsonify
+from flask import Flask, request
 from pybit import HTTP
-import time
-import ccxt
-from binanceFutures import Bot
+from binance_bot import BinanceBot, create_binance_exchange
 
 def validate_bybit_api_key(session):
     try:
@@ -45,25 +43,16 @@ if 'BYBIT' in config['EXCHANGES']:
         api_secret=config['EXCHANGES']['BYBIT']['API_SECRET']
     )
 
-use_binance_futures = False
+binance_exchanges = {}
 if 'BINANCE-FUTURES' in config['EXCHANGES']:
     if config['EXCHANGES']['BINANCE-FUTURES']['ENABLED']:
-        print("Binance is enabled!")
-        use_binance_futures = True
+        print("Binance Futures is enabled!")
+        binance_exchanges['binance-futures'] = create_binance_exchange("BINANCE-FUTURES", "future")
 
-        exchange = ccxt.binance({
-        'apiKey': config['EXCHANGES']['BINANCE-FUTURES']['API_KEY'],
-        'secret': config['EXCHANGES']['BINANCE-FUTURES']['API_SECRET'],
-        'options': {
-            'defaultType': 'future',
-            },
-        'urls': {
-            'api': {
-                'public': 'https://testnet.binancefuture.com/fapi/v1',
-                'private': 'https://testnet.binancefuture.com/fapi/v1',
-            }, }
-        })
-        exchange.set_sandbox_mode(True)
+if 'BINANCE-SPOT' in config['EXCHANGES']:
+    if config['EXCHANGES']['BINANCE-SPOT']['ENABLED']:
+        print("Binance Spot is enabled!")
+        binance_exchanges['binance-spot'] = create_binance_exchange("BINANCE-SPOT", "spot")
 
 # Validate Bybit API key
 if use_bybit:
@@ -71,11 +60,11 @@ if use_bybit:
         print("Invalid Bybit API key.")
         use_bybit = False
 
-# Validate Binance Futures API key
-if use_binance_futures:
+# Validate Binance API keys
+for exchange_name, exchange in list(binance_exchanges.items()):
     if not validate_binance_api_key(exchange):
-        print("Invalid Binance Futures API key.")
-        use_binance_futures = False
+        print("Invalid " + exchange_name + " API key.")
+        del binance_exchanges[exchange_name]
 
 @app.route('/')
 def index():
@@ -168,25 +157,27 @@ def webhook():
             "message": "Bybit Webhook Received!"
         }
     ##############################################################################
-    #             Binance Futures
+    #             Binance Futures and Spot
     ##############################################################################
-        if data['exchange'] == 'binance-futures':
-            if use_binance_futures:
-                bot = Bot()
-                bot.run(data)
-                return {
-                    "status": "success",
-                    "message": "Binance Futures Webhook Received!"
-                }
-
-        else:
-            print("Invalid Exchange, Please Try Again!")
+    if data['exchange'] in ('binance-futures', 'binance-spot'):
+        if data['exchange'] in binance_exchanges:
+            market_type = 'future' if data['exchange'] == 'binance-futures' else 'spot'
+            bot = BinanceBot(binance_exchanges[data['exchange']], market_type)
+            bot.run(data)
             return {
-                "status": "error",
-                "message": "Invalid Exchange, Please Try Again!"
+                "status": "success",
+                "message": data['exchange'] + " Webhook Received!"
             }
+        return {
+            "status": "error",
+            "message": data['exchange'] + " is not enabled or failed API key validation."
+        }
+
+    print("Invalid Exchange, Please Try Again!")
+    return {
+        "status": "error",
+        "message": "Invalid Exchange, Please Try Again!"
+    }
 
 if __name__ == '__main__':
     app.run(debug=False)
-
-
