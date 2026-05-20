@@ -3,7 +3,8 @@ from flask import Flask, render_template, request, jsonify
 from pybit import HTTP
 import time
 import ccxt
-from binanceFutures import Bot
+from binanceFutures import Bot as BinanceFuturesBot
+from kucoin import Bot as KuCoinBot
 
 def validate_bybit_api_key(session):
     try:
@@ -13,12 +14,12 @@ def validate_bybit_api_key(session):
         print("Bybit API key validation failed:", str(e))
         return False
 
-def validate_binance_api_key(exchange):
+def validate_exchange_api_key(exchange, exchange_name):
     try:
         result = exchange.fetch_balance()
         return True
     except Exception as e:
-        print("Binance API key validation failed:", str(e))
+        print(exchange_name + " API key validation failed:", str(e))
         return False
 
 app = Flask(__name__)
@@ -65,6 +66,21 @@ if 'BINANCE-FUTURES' in config['EXCHANGES']:
         })
         exchange.set_sandbox_mode(True)
 
+use_kucoin = False
+kucoin_exchange = None
+if 'KUCOIN' in config['EXCHANGES']:
+    if config['EXCHANGES']['KUCOIN']['ENABLED']:
+        print("KuCoin is enabled!")
+        use_kucoin = True
+
+        kucoin_exchange = ccxt.kucoin({
+            'apiKey': config['EXCHANGES']['KUCOIN']['API_KEY'],
+            'secret': config['EXCHANGES']['KUCOIN']['API_SECRET'],
+            'password': config['EXCHANGES']['KUCOIN']['API_PASSPHRASE'],
+        })
+        if config['EXCHANGES']['KUCOIN']['TESTNET'] and hasattr(kucoin_exchange, 'set_sandbox_mode'):
+            kucoin_exchange.set_sandbox_mode(True)
+
 # Validate Bybit API key
 if use_bybit:
     if not validate_bybit_api_key(session):
@@ -73,9 +89,15 @@ if use_bybit:
 
 # Validate Binance Futures API key
 if use_binance_futures:
-    if not validate_binance_api_key(exchange):
+    if not validate_exchange_api_key(exchange, "Binance Futures"):
         print("Invalid Binance Futures API key.")
         use_binance_futures = False
+
+# Validate KuCoin API key
+if use_kucoin:
+    if not validate_exchange_api_key(kucoin_exchange, "KuCoin"):
+        print("Invalid KuCoin API key.")
+        use_kucoin = False
 
 @app.route('/')
 def index():
@@ -170,23 +192,42 @@ def webhook():
     ##############################################################################
     #             Binance Futures
     ##############################################################################
-        if data['exchange'] == 'binance-futures':
-            if use_binance_futures:
-                bot = Bot()
-                bot.run(data)
-                return {
-                    "status": "success",
-                    "message": "Binance Futures Webhook Received!"
-                }
-
-        else:
-            print("Invalid Exchange, Please Try Again!")
+    if data['exchange'] == 'binance-futures':
+        if use_binance_futures:
+            bot = BinanceFuturesBot()
+            bot.run(data)
             return {
-                "status": "error",
-                "message": "Invalid Exchange, Please Try Again!"
+                "status": "success",
+                "message": "Binance Futures Webhook Received!"
             }
+
+        return {
+            "status": "error",
+            "message": "Binance Futures is not enabled."
+        }
+
+    ##############################################################################
+    #             KuCoin
+    ##############################################################################
+    if data['exchange'] == 'kucoin':
+        if use_kucoin:
+            bot = KuCoinBot(exchange_override=kucoin_exchange)
+            bot.run(data)
+            return {
+                "status": "success",
+                "message": "KuCoin Webhook Received!"
+            }
+
+        return {
+            "status": "error",
+            "message": "KuCoin is not enabled."
+        }
+
+    print("Invalid Exchange, Please Try Again!")
+    return {
+        "status": "error",
+        "message": "Invalid Exchange, Please Try Again!"
+    }
 
 if __name__ == '__main__':
     app.run(debug=False)
-
-

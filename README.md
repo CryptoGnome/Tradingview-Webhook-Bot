@@ -10,6 +10,7 @@ https://discord.gg/Qb9unmxD6D
 #### Current Exchanges 
 - [Bybit](https://partner.bybit.com/b/webhookbot)
 - [Binance Futures](https://www.binance.com/en/register?ref=LMFD8MJ5)
+- [KuCoin](https://www.kucoin.com/)
 - More will be done on request or can be added by submitting a pull request.
 
 <br>
@@ -43,7 +44,7 @@ https://youtu.be/VX68RrMvM5Q
 
 3.) Edit config.json to add your own api keys & add a custom key to protect the server.
 
-```You need to create new keys on Bybit & give them the correct acess to trade and see token balance```
+```You need to create new keys on Bybit, Binance, or KuCoin & give them the correct access to trade and see token balance```
 	
 4.) Open a terminal in the cloned directory:
 
@@ -119,7 +120,7 @@ _Now when your alerts fire off they should go strait to your server and get proc
 | Constant |Settings Keys  |
 |--|--|
 |key| unique key that protects your webhook server|
-|exchange | bybit, binacne-futures |
+|exchange | bybit, binance-futures, kucoin |
 |symbol | Exchange Specific ** See Below for more |
 |side|Buy or Sell		|
 |type | Market or Limit		|
@@ -138,3 +139,4 @@ _Now when your alerts fire off they should go strait to your server and get proc
 |BYBIT INVERSE| BTCUSD|
 |BYBIT PERP | BTCUSDT|
 |Binance Futures | BTC/USDT|
+|KuCoin | BTC/USDT|

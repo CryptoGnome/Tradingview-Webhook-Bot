@@ -8,10 +8,12 @@ with open('config.json') as config_file:
     config = json.load(config_file)
 
 
-if config['EXCHANGES']['binance-futures']['TESTNET']:
+binance_config = config['EXCHANGES'].get('BINANCE-FUTURES') or config['EXCHANGES'].get('binance-futures')
+
+if binance_config and binance_config['TESTNET']:
     exchange = ccxt.binance({
-        'apiKey': config['EXCHANGES']['binance-futures']['API_KEY'],
-        'secret': config['EXCHANGES']['binance-futures']['API_SECRET'],
+        'apiKey': binance_config['API_KEY'],
+        'secret': binance_config['API_SECRET'],
         'options': {
             'defaultType': 'future',
         },
@@ -22,10 +24,10 @@ if config['EXCHANGES']['binance-futures']['TESTNET']:
             }, }
     })
     exchange.set_sandbox_mode(True)
-else:
+elif binance_config:
     exchange = ccxt.binance({
-        'apiKey': config['EXCHANGES']['binance-futures']['API_KEY'],
-        'secret': config['EXCHANGES']['binance-futures']['API_SECRET'],
+        'apiKey': binance_config['API_KEY'],
+        'secret': binance_config['API_SECRET'],
         'options': {
             'defaultType': 'future',
         },
@@ -35,6 +37,8 @@ else:
                 'private': 'https://fapi.binance.com/fapi/v1',
             }, }
     })
+else:
+    exchange = None
 
 class Bot:
 
