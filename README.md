@@ -125,6 +125,8 @@ _Now when your alerts fire off they should go strait to your server and get proc
 |type | Market or Limit		|
 |order_mode| Both(Stop Loss & Take Profit Orders Used), Profit ( Omly Take Profit Orders), Stop (Only Stop Loss orders)|
 |qty| amount of base currency to buy 		|
+|qty_percent| optional percent of available quote-currency balance to use instead of qty |
+|quote_coin / quote_currency| optional quote balance currency for qty_percent, for example USDT |
 |price|  ticker in quote currency		|
 |close_position| True or False 		|
 |cancel_orders|True or False 		|
