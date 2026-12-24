@@ -138,3 +138,42 @@ _Now when your alerts fire off they should go strait to your server and get proc
 |BYBIT INVERSE| BTCUSD|
 |BYBIT PERP | BTCUSDT|
 |Binance Futures | BTC/USDT|
+
+# Optional: Crowd Mood Filter
+
+An alert can ask the bot to look at the crowd mood of the coin before it places an order. The mood is the [AssetFeed](https://assetfeed.com/market-data/api?utm_source=github&utm_medium=pr&utm_campaign=integrations&utm_content=Tradingview-Webhook-Bot) Sentiment Index: one value per day from 0 (very bearish) to 100 (very bullish).
+
+1.) Get an API key from AssetFeed and set it as the `ASSETFEED_API_KEY` environment variable on your server (on Heroku: `heroku config:set ASSETFEED_API_KEY=your-key`).
+
+2.) Add the mood fields to the alert message. This buy goes through only if the Bitcoin index is 55 or higher:
+
+```
+{
+	"key": "678777",
+	"exchange": "bybit",
+	"symbol": "BTCUSDT",
+	"type": "Market",
+	"side": "Buy",
+	"qty": "0.001",
+	"close_position": "False",
+	"order_mode": "Both",
+	"take_profit_percent": "1",
+	"stop_loss_percent": "0.5",
+	"mood_asset": "bitcoin",
+	"mood_min": "55"
+}
+```
+
+|Settings Keys|  |
+|--|--|
+|mood_asset| coin slug, for example bitcoin or ethereum (not the exchange symbol; other text places no order) |
+|mood_min| place the order only if the index is this value or higher |
+|mood_max| place the order only if the index is this value or lower |
+
+- Alerts without these fields work as before.
+- A skipped alert places no new order. `close_position` and `cancel_orders` still work.
+- If the check cannot be done (no key, API error, no value in the last 7 days), no order is placed. The server log says why.
+- The index is daily and arrives with a delay: the newest value can be from the day before yesterday. The log shows its date, and the value is reused for 12 hours.
+- It measures what people post, not price, and it is not a trading signal.
+
+Tests use mocked replies: `python -m unittest test_mood_filter`

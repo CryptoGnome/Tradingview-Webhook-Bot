@@ -4,6 +4,7 @@ from pybit import HTTP
 import time
 import ccxt
 from binanceFutures import Bot
+import mood_filter
 
 def validate_bybit_api_key(session):
     try:
@@ -93,6 +94,11 @@ def webhook():
             "status": "error",
             "message": "Invalid Key, Please Try Again!"
         }
+
+    # Optional crowd mood check. A skipped alert places no new order,
+    # closing and cancelling still work.
+    if not mood_filter.allows(data):
+        data.pop('type', None)
 
     ##############################################################################
     #             Bybit
